@@ -1,0 +1,186 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 1: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable hardened primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function parentWorkspaceExists(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId));
+    }
+
+    function isValidUserWorkspace(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'activeDatasetId', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && (!('activeDatasetId' in data) || (data.activeDatasetId is string && isValidId(data.activeDatasetId)))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDatasetRecord(data, userId, datasetId) {
+      return data.keys().hasAll([
+          'datasetId', 'ownerId', 'fileName', 'cleanedRowCount', 'openInvoiceCount',
+          'bestModelName', 'bestRocAuc', 'referenceDate', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'datasetId', 'ownerId', 'fileName', 'cleanedRowCount', 'openInvoiceCount',
+          'bestModelName', 'bestRocAuc', 'referenceDate', 'createdAt'
+        ])
+        && data.datasetId is string && data.datasetId == datasetId && isValidId(data.datasetId)
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 200
+        && data.cleanedRowCount is int && data.cleanedRowCount >= 0 && data.cleanedRowCount <= 5000000
+        && data.openInvoiceCount is int && data.openInvoiceCount >= 0 && data.openInvoiceCount <= 5000000
+        && data.bestModelName is string && data.bestModelName.size() >= 1 && data.bestModelName.size() <= 80
+        && data.bestRocAuc is number && data.bestRocAuc >= 0 && data.bestRocAuc <= 1
+        && data.referenceDate is string && data.referenceDate.size() >= 8 && data.referenceDate.size() <= 20
+        && data.createdAt is timestamp;
+    }
+
+    function isValidReminderRecord(data, userId, reminderId) {
+      return data.keys().hasAll([
+          'reminderId', 'ownerId', 'datasetId', 'invoiceId', 'customerId', 'customerName',
+          'recipientEmail', 'amount', 'currency', 'riskCategory', 'riskScore',
+          'dueDate', 'scheduledDate', 'status', 'subject', 'body', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'reminderId', 'ownerId', 'datasetId', 'invoiceId', 'customerId', 'customerName',
+          'recipientEmail', 'amount', 'currency', 'riskCategory', 'riskScore',
+          'dueDate', 'scheduledDate', 'status', 'subject', 'body', 'sentVia', 'createdAt', 'updatedAt'
+        ])
+        && data.reminderId is string && data.reminderId == reminderId && isValidId(data.reminderId)
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.datasetId is string && isValidId(data.datasetId)
+        && data.invoiceId is string && data.invoiceId.size() >= 1 && data.invoiceId.size() <= 80
+        && data.customerId is string && data.customerId.size() >= 1 && data.customerId.size() <= 80
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 160
+        && data.recipientEmail is string && data.recipientEmail.size() >= 3 && data.recipientEmail.size() <= 254
+        && data.amount is number && data.amount >= 0
+        && data.currency in ['USD', 'CAD']
+        && data.riskCategory in ['High', 'Medium', 'Low']
+        && data.riskScore is number && data.riskScore >= 0 && data.riskScore <= 100
+        && data.dueDate is string && data.dueDate.size() >= 8 && data.dueDate.size() <= 20
+        && data.scheduledDate is string && data.scheduledDate.size() >= 8 && data.scheduledDate.size() <= 20
+        && data.status in ['scheduled', 'pending_approval', 'sent', 'rejected']
+        && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 240
+        && data.body is string && data.body.size() >= 1 && data.body.size() <= 4000
+        && (!('sentVia' in data) || (data.sentVia is string && data.sentVia.size() <= 40))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChatMessage(data, userId, messageId) {
+      return data.keys().hasAll(['messageId', 'ownerId', 'datasetId', 'role', 'content', 'createdAt'])
+        && data.keys().hasOnly(['messageId', 'ownerId', 'datasetId', 'role', 'content', 'createdAt'])
+        && data.messageId is string && data.messageId == messageId && isValidId(data.messageId)
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.datasetId is string && isValidId(data.datasetId)
+        && data.role in ['user', 'assistant']
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 6000
+        && data.createdAt is timestamp;
+    }
+
+    // User Workspace Root (PII strictly isolated to owner)
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserWorkspace(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserWorkspace(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'activeDatasetId', 'updatedAt']);
+      allow delete: if false;
+
+      // User Datasets
+      match /datasets/{datasetId} {
+        allow get: if isOwner(userId) && isValidId(datasetId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(datasetId)
+          && isValidDatasetRecord(incoming(), userId, datasetId)
+          && incoming().createdAt == request.time
+          && parentWorkspaceExists(userId);
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(datasetId) && existing().ownerId == request.auth.uid;
+      }
+
+      // User Reminders (with Terminal State Locking once status == 'sent')
+      match /reminders/{reminderId} {
+        allow get: if isOwner(userId) && isValidId(reminderId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(reminderId)
+          && isValidReminderRecord(incoming(), userId, reminderId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentWorkspaceExists(userId);
+        allow update: if isOwner(userId)
+          && isValidId(reminderId)
+          && isValidReminderRecord(incoming(), userId, reminderId)
+          && existing().ownerId == request.auth.uid
+          && existing().status != 'sent'
+          && incoming().ownerId == existing().ownerId
+          && incoming().reminderId == existing().reminderId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['subject', 'body', 'recipientEmail', 'status', 'scheduledDate', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['status', 'sentVia', 'updatedAt'])
+          );
+        allow delete: if isOwner(userId)
+          && isValidId(reminderId)
+          && existing().ownerId == request.auth.uid
+          && existing().status != 'sent';
+      }
+
+      // User Chat Messages
+      match /chatMessages/{messageId} {
+        allow get: if isOwner(userId) && isValidId(messageId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(messageId)
+          && isValidChatMessage(incoming(), userId, messageId)
+          && incoming().createdAt == request.time
+          && parentWorkspaceExists(userId);
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(messageId) && existing().ownerId == request.auth.uid;
+      }
+    }
+  }
+}

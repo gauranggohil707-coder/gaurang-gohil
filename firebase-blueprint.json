@@ -1,0 +1,250 @@
+{
+  "entities": {
+    "UserWorkspace": {
+      "title": "UserWorkspace",
+      "description": "Private user workspace metadata isolated to the authenticated owner.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "activeDatasetId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "createdAt", "updatedAt"]
+    },
+    "DatasetRecord": {
+      "title": "DatasetRecord",
+      "description": "Metadata and ML evaluation summary for a user-uploaded receivables dataset.",
+      "type": "object",
+      "properties": {
+        "datasetId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fileName": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "cleanedRowCount": {
+          "type": "integer"
+        },
+        "openInvoiceCount": {
+          "type": "integer"
+        },
+        "bestModelName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "bestRocAuc": {
+          "type": "number"
+        },
+        "referenceDate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "datasetId",
+        "ownerId",
+        "fileName",
+        "cleanedRowCount",
+        "openInvoiceCount",
+        "bestModelName",
+        "bestRocAuc",
+        "referenceDate",
+        "createdAt"
+      ]
+    },
+    "ReminderRecord": {
+      "title": "ReminderRecord",
+      "description": "Personalized receivables reminder email draft, approval state, and send audit trail.",
+      "type": "object",
+      "properties": {
+        "reminderId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "datasetId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "invoiceId": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "customerId": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "customerName": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "recipientEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "amount": {
+          "type": "number"
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["USD", "CAD"]
+        },
+        "riskCategory": {
+          "type": "string",
+          "enum": ["High", "Medium", "Low"]
+        },
+        "riskScore": {
+          "type": "number"
+        },
+        "dueDate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "scheduledDate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "status": {
+          "type": "string",
+          "enum": ["scheduled", "pending_approval", "sent", "rejected"]
+        },
+        "subject": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "body": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "sentVia": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "reminderId",
+        "ownerId",
+        "datasetId",
+        "invoiceId",
+        "customerId",
+        "customerName",
+        "recipientEmail",
+        "amount",
+        "currency",
+        "riskCategory",
+        "riskScore",
+        "dueDate",
+        "scheduledDate",
+        "status",
+        "subject",
+        "body",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChatMessageRecord": {
+      "title": "ChatMessageRecord",
+      "description": "Persisted SME Financial Copilot user or assistant message.",
+      "type": "object",
+      "properties": {
+        "messageId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "datasetId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "assistant"]
+        },
+        "content": {
+          "type": "string",
+          "maxLength": 6000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["messageId", "ownerId", "datasetId", "role", "content", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserWorkspace" },
+      "description": "Private user workspace root document storing profile and active dataset pointer."
+    },
+    "/users/{userId}/datasets/{datasetId}": {
+      "schema": { "$ref": "#/entities/DatasetRecord" },
+      "description": "User-isolated dataset upload and ML training metadata records."
+    },
+    "/users/{userId}/reminders/{reminderId}": {
+      "schema": { "$ref": "#/entities/ReminderRecord" },
+      "description": "User-isolated receivables reminder schedules, approval drafts, and sent history."
+    },
+    "/users/{userId}/chatMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessageRecord" },
+      "description": "User-isolated SME Financial Copilot chat history."
+    }
+  }
+}

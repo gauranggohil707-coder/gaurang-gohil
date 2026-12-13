@@ -1,0 +1,6 @@
+{
+  "name": "LedgerPulse — SME Financial Intelligence",
+  "description": "AI-powered SME Cash Flow Forecasting, ML Receivables Risk Scoring, Automated Collections Agent, and Financial Copilot platform.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
